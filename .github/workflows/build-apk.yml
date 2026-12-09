@@ -1,0 +1,40 @@
+name: Build Blorple NEXUS OMEGA APK
+
+on:
+  workflow_dispatch:   # botão "Run workflow" manual na aba Actions
+  push:
+    paths:
+      - 'original/*.apk'
+      - 'patch_blorple.py'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true   # necessário pois o APK original passa de 100MB
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Localizar APK original
+        id: find
+        run: |
+          apk=$(ls original/*.apk | head -n1)
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+
+      - name: Gerar APK modificado
+        run: |
+          python3 patch_blorple.py \
+            --input "${{ steps.find.outputs.apk }}" \
+            --output Blorple-NEXUS-OMEGA.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blorple-NEXUS-OMEGA
+          path: Blorple-NEXUS-OMEGA.apk
